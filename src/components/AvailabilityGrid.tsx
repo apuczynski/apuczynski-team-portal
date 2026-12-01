@@ -26,13 +26,19 @@ type Gesture = {
   mode: "pending" | "paint";
   value: boolean;
   touched: Set<number>;
+  lastX: number;
+  lastY: number;
 };
 
-const SLOP = 8; // px of movement before a touch counts as a swipe
+const SLOP = 6; // px of movement before a touch counts as a drag
+const EDGE_TOP = 80; // px from the top/bottom of the screen where dragging auto-scrolls
+const EDGE_BOTTOM = 120; // taller, to clear the save bar
 
 /**
- * Tap an hour to toggle it. Swipe sideways across a row to fill several at once
- * (vertical swipes still scroll the page). Tap a day or a time to fill that whole column or row.
+ * Tap an hour to toggle it, or drag in any direction to fill several.
+ * The page scrolls when you swipe the times column (or anywhere outside the grid),
+ * and auto-scrolls while you drag near the top or bottom of the screen.
+ * Tap a day or a time to fill that whole column or row.
  */
 export function AvailabilityGrid({ selected, onPaint }: Props) {
   const gesture = useRef<Gesture | null>(null);
@@ -40,7 +46,17 @@ export function AvailabilityGrid({ selected, onPaint }: Props) {
   const [popping, setPopping] = useState<Map<number, number>>(new Map());
   const popTimer = useRef<number | undefined>(undefined);
 
-  useEffect(() => () => window.clearTimeout(popTimer.current), []);
+  const scrollRaf = useRef<number | undefined>(undefined);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const paintRef = useRef<(slots: number[], on: boolean) => void>(() => {});
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(popTimer.current);
+      if (scrollRaf.current) cancelAnimationFrame(scrollRaf.current);
+    },
+    [],
+  );
 
   function paint(slots: number[], on: boolean) {
     const changed = slots.filter((s) => selected.has(s) !== on);
@@ -60,6 +76,42 @@ export function AvailabilityGrid({ selected, onPaint }: Props) {
       window.clearTimeout(popTimer.current);
       popTimer.current = window.setTimeout(() => setPopping(new Map()), 600);
     }
+  }
+
+  useEffect(() => {
+    paintRef.current = paint;
+  });
+
+  /** While dragging near the screen edge, keep scrolling and painting under the finger. */
+  function autoScroll() {
+    const g = gesture.current;
+    if (!g || g.mode !== "paint") {
+      scrollRaf.current = undefined;
+      return;
+    }
+    const h = window.innerHeight;
+    let dy = 0;
+    if (g.lastY > h - EDGE_BOTTOM) dy = Math.min(16, ((g.lastY - (h - EDGE_BOTTOM)) / EDGE_BOTTOM) * 16 + 3);
+    else if (g.lastY < EDGE_TOP) dy = -Math.min(16, ((EDGE_TOP - g.lastY) / EDGE_TOP) * 16 + 3);
+    // Stop once the end of the grid is on screen.
+    const rect = gridRef.current?.getBoundingClientRect();
+    if (rect && dy > 0 && rect.bottom <= h - EDGE_BOTTOM + 20) dy = 0;
+    if (rect && dy < 0 && rect.top >= EDGE_TOP - 20) dy = 0;
+    if (dy !== 0) {
+      window.scrollBy(0, dy);
+      const s = slotAt(g.lastX, g.lastY);
+      if (s !== null && !g.touched.has(s)) {
+        g.touched.add(s);
+        paintRef.current([s], g.value);
+      }
+    }
+    scrollRaf.current = requestAnimationFrame(autoScroll);
+  }
+
+  function startPainting(g: Gesture) {
+    g.mode = "paint";
+    paint([g.startSlot], g.value);
+    if (!scrollRaf.current) scrollRaf.current = requestAnimationFrame(autoScroll);
   }
 
   const toggleGroup = (slots: number[]) => {
@@ -84,13 +136,14 @@ export function AvailabilityGrid({ selected, onPaint }: Props) {
       mode: "pending",
       value: !selected.has(s),
       touched: new Set([s]),
+      lastX: e.clientX,
+      lastY: e.clientY,
     };
     gesture.current = g;
     if (e.pointerType === "mouse") {
       // Mouse paints immediately; drag keeps painting.
       e.preventDefault();
-      g.mode = "paint";
-      paint([s], g.value);
+      startPainting(g);
     }
   }
 
@@ -101,16 +154,12 @@ export function AvailabilityGrid({ selected, onPaint }: Props) {
       gesture.current = null; // button was released outside the grid
       return;
     }
+    g.lastX = e.clientX;
+    g.lastY = e.clientY;
     if (g.mode === "pending") {
-      const dx = Math.abs(e.clientX - g.startX);
-      const dy = Math.abs(e.clientY - g.startY);
-      if (dy > SLOP && dy >= dx) {
-        gesture.current = null; // it's a scroll
-        return;
-      }
-      if (dx <= SLOP) return;
-      g.mode = "paint";
-      paint([g.startSlot], g.value);
+      const moved = Math.hypot(e.clientX - g.startX, e.clientY - g.startY);
+      if (moved <= SLOP) return;
+      startPainting(g);
     }
     const s = slotAt(e.clientX, e.clientY);
     if (s !== null && !g.touched.has(s)) {
@@ -133,6 +182,7 @@ export function AvailabilityGrid({ selected, onPaint }: Props) {
 
   return (
     <div
+      ref={gridRef}
       className="week-grid week-grid--edit"
       role="group"
       aria-label="Weekly availability"

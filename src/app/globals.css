@@ -136,11 +136,12 @@ button.week-hour:hover {
 
 /* Rep grid: hours fill like a highlighter stroke, left to right */
 .week-grid--edit {
-  touch-action: pan-y; /* vertical swipes scroll, sideways swipes paint */
+  touch-action: pan-y; /* the times column and day labels still scroll the page */
   -webkit-touch-callout: none;
 }
 .week-grid--edit .week-cell {
   overflow: hidden;
+  touch-action: none; /* dragging on hours paints in any direction */
 }
 .week-grid--edit .week-cell::before {
   content: "";

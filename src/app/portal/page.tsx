@@ -125,8 +125,8 @@ export default function PortalPage() {
       {firstName && <p className="label-cond text-turf text-lg mb-1">Hey {firstName}.</p>}
       <h1 className="display text-4xl sm:text-5xl max-w-xl">When can you take training calls?</h1>
       <p className="text-muted mt-3 max-w-lg leading-relaxed">
-        Highlight every hour you could jump on a call in a normal week. Tap an hour, or swipe sideways to fill a
-        row.
+        Highlight every hour you could jump on a call in a normal week. Tap an hour, or drag to fill a bunch at
+        once. To scroll, swipe on the times along the left.
       </p>
 
       {loadError && <p className="text-danger mt-6">Couldn&apos;t load your hours: {loadError}</p>}
