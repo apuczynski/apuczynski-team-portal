@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase, type Availability, type Profile } from "@/lib/supabase";
 import { useAuth } from "@/lib/useAuth";
 import { guessTimezone, timezoneOptions } from "@/lib/schedule";
@@ -22,6 +22,10 @@ export default function PortalPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
+  const savedTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(savedTimer.current), []);
 
   // Load this rep's availability.
   useEffect(() => {
@@ -88,6 +92,14 @@ export default function PortalPage() {
     if (error) return setSaveError("Couldn't save. Check your connection and try again.");
     setSavedSnap(snapshot(draft));
     setSavedAt((data as Availability | null)?.updated_at ?? new Date().toISOString());
+    setJustSaved(true);
+    try {
+      navigator.vibrate?.([10, 60, 18]);
+    } catch {
+      /* no haptics */
+    }
+    window.clearTimeout(savedTimer.current);
+    savedTimer.current = window.setTimeout(() => setJustSaved(false), 2600);
   }
 
   const hoursPerWeek = draft?.slots.size ?? 0;
@@ -106,12 +118,15 @@ export default function PortalPage() {
       </CenterMessage>
     );
 
+  const firstName = (profile?.full_name || "").trim().split(/\s+/)[0];
+
   return (
     <Shell profile={profile} onSignOut={auth.signOut} current="portal">
+      {firstName && <p className="label-cond text-turf text-lg mb-1">Hey {firstName}.</p>}
       <h1 className="display text-4xl sm:text-5xl max-w-xl">When can you take training calls?</h1>
       <p className="text-muted mt-3 max-w-lg leading-relaxed">
-        Highlight every hour you could jump on a call in a normal week. Tap a day or a time to fill that whole
-        column or row.
+        Highlight every hour you could jump on a call in a normal week. Tap an hour, or swipe sideways to fill a
+        row.
       </p>
 
       {loadError && <p className="text-danger mt-6">Couldn&apos;t load your hours: {loadError}</p>}
@@ -133,22 +148,26 @@ export default function PortalPage() {
                 ))}
               </select>
             </label>
-            <p className="text-sm text-muted pb-2.5 ml-auto">
-              <span className="font-semibold text-ink tabular-nums">{hoursPerWeek}</span>{" "}
-              {hoursPerWeek === 1 ? "hour" : "hours"} a week
-            </p>
-            {hoursPerWeek > 0 && (
-              <button
-                type="button"
-                className="btn btn-quiet !px-2 !py-2 text-sm"
-                onClick={() => setDraft({ ...draft, slots: new Set() })}
-              >
-                Clear all
-              </button>
-            )}
+            <div className="ml-auto flex items-end gap-1">
+              {hoursPerWeek > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-quiet !px-2.5 !py-1.5 text-sm"
+                  onClick={() => setDraft({ ...draft, slots: new Set() })}
+                >
+                  Clear
+                </button>
+              )}
+              <p className="hours-badge" aria-live="polite">
+                <span key={hoursPerWeek} className="hours-num">
+                  {hoursPerWeek}
+                </span>
+                <span className="text-sm font-semibold">{hoursPerWeek === 1 ? "hr" : "hrs"} / week</span>
+              </p>
+            </div>
           </div>
 
-          <div className="bg-card border border-line rounded-2xl p-2 sm:p-4">
+          <div className="bg-card border border-line rounded-2xl p-2 sm:p-4 shadow-[0_1px_0_rgb(21_36_28/0.04)]">
             <AvailabilityGrid selected={draft.slots} onPaint={paint} />
           </div>
 
@@ -167,11 +186,15 @@ export default function PortalPage() {
           {profile && <InfoForm key={profile.id} profile={profile} />}
 
           {/* Save bar */}
-          <div className="fixed inset-x-0 bottom-0 bg-card/95 backdrop-blur border-t border-line">
+          <div className={`save-bar ${dirty ? "is-dirty" : ""} ${justSaved ? "is-saved" : ""}`}>
             <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-              <p className="text-sm flex-1" role="status" aria-live="polite">
+              <p className="text-sm flex-1 min-w-0" role="status" aria-live="polite">
                 {saveError ? (
                   <span className="text-danger font-medium">{saveError}</span>
+                ) : justSaved ? (
+                  <span className="font-semibold text-turf">
+                    You&apos;re on the board. Your manager can see your hours.
+                  </span>
                 ) : dirty ? (
                   <span className="font-medium">Unsaved changes</span>
                 ) : savedAt ? (
@@ -180,14 +203,34 @@ export default function PortalPage() {
                   <span className="text-muted">Pick your hours, then save.</span>
                 )}
               </p>
-              <button className="btn btn-primary" onClick={save} disabled={saving || !dirty}>
-                {saving ? "Saving…" : "Save availability"}
+              <button
+                className={`btn btn-primary save-btn ${justSaved ? "done" : ""}`}
+                onClick={save}
+                disabled={saving || (!dirty && !justSaved)}
+              >
+                {justSaved ? (
+                  <>
+                    <CheckIcon /> Saved
+                  </>
+                ) : saving ? (
+                  "Saving…"
+                ) : (
+                  "Save availability"
+                )}
               </button>
             </div>
           </div>
         </>
       )}
     </Shell>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg className="check-draw" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 

@@ -25,7 +25,7 @@ export function TeamChart({ freeBySlot, total, startHour, endHour, selectedSlot,
 
   return (
     <div>
-      <div className="week-grid" role="grid" aria-label="Team availability by hour">
+      <div className="week-grid team-chart" role="grid" aria-label="Team availability by hour">
         <div />
         {DAYS.map((d, i) => (
           <div key={d} className="week-head" title={DAY_NAMES[i]}>

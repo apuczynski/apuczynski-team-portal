@@ -14,6 +14,8 @@ import {
   tzLabel,
 } from "@/lib/schedule";
 import { TeamChart } from "@/components/TeamChart";
+import { Avatar, AvatarStack } from "@/components/Avatar";
+import { BottomSheet } from "@/components/BottomSheet";
 import { CenterMessage, Loading, NotConfigured, Shell } from "@/components/Shell";
 
 export default function AdminPage() {
@@ -26,16 +28,15 @@ export default function AdminPage() {
   const [viewTz, setViewTz] = useState(guessTimezone);
   const [focusRep, setFocusRep] = useState<string>("all");
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
+  // The phone sheet keeps showing the last hour while it slides closed.
+  const [sheetSlot, setSheetSlot] = useState<number | null>(null);
   const chartRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
 
-  // On phones the "who's free" panel sits under the chart, so bring it into view.
-  function selectSlot(slot: number | null) {
+  const selectSlot = useCallback((slot: number | null) => {
     setSelectedSlot(slot);
-    if (slot !== null && window.matchMedia("(max-width: 1023px)").matches) {
-      requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    }
-  }
+    if (slot !== null) setSheetSlot(slot);
+  }, []);
+  const closeSlot = useCallback(() => setSelectedSlot(null), []);
 
   const applyTeam = useCallback((res: TeamResult) => {
     if ("error" in res) return setLoadError(res.error);
@@ -141,14 +142,6 @@ export default function AdminPage() {
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <div className="mr-auto">
           <h1 className="display text-4xl sm:text-5xl">Team availability</h1>
-          {members && (
-            <p className="text-muted mt-2">
-              {activeReps.length} active {activeReps.length === 1 ? "rep" : "reps"}.{" "}
-              {filledCount === activeReps.length
-                ? "Everyone has set their hours."
-                : `${filledCount} ${filledCount === 1 ? "has" : "have"} set their hours.`}
-            </p>
-          )}
         </div>
         <label className="block">
           <span className="block text-sm font-semibold mb-1.5">Show times in</span>
@@ -167,6 +160,19 @@ export default function AdminPage() {
 
       {loadError && <p className="text-danger mt-6">Couldn&apos;t load the team: {loadError}</p>}
       {!members && !loadError && <p className="text-muted mt-8">Loading team…</p>}
+
+      {members && activeReps.length > 0 && (
+        <TeamStrip
+          reps={activeReps}
+          avail={avail}
+          filledCount={filledCount}
+          focusId={focusRep}
+          onPick={(id) => {
+            setSelectedSlot(null);
+            setFocusRep(id === focusRep ? "all" : id);
+          }}
+        />
+      )}
 
       {members && (
         <>
@@ -214,54 +220,53 @@ export default function AdminPage() {
               )}
             </section>
 
-            {/* Side panel */}
-            <aside ref={panelRef} className="scroll-mt-4">
-              {selectedSlot !== null ? (
-                <SlotDetail
-                  slot={selectedSlot}
-                  tz={viewTz}
-                  freeIds={freeBySlot.get(selectedSlot) ?? []}
-                  people={chartPeople}
-                  slotsInView={slotsInView}
-                  onClose={() => setSelectedSlot(null)}
-                />
-              ) : focused ? (
-                <RepPanel
-                  rep={focused}
-                  availability={avail.get(focused.id)}
-                  hoursInView={slotsInView.get(focused.id)?.length ?? 0}
-                  onBack={() => setFocusRep("all")}
-                />
-              ) : (
-                <div>
-                  <h2 className="display text-2xl">Best times</h2>
-                  <p className="text-sm text-muted mt-1 mb-4">
-                    Hours when the most reps are free ({tzLabel(viewTz)} time). Tap one, or any hour on the chart,
-                    to see who.
-                  </p>
-                  {bestTimes.length === 0 ? (
-                    <p className="text-sm text-muted">Nobody has set their hours yet.</p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {bestTimes.map(([slot, ids]) => (
-                        <li key={slot}>
-                          <button
-                            className="w-full flex items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3 text-left hover:border-turf"
-                            onClick={() => selectSlot(slot)}
-                          >
-                            <span className="font-semibold">{formatSlot(slot)}</span>
-                            <span className="text-sm text-muted tabular-nums">
-                              {ids.length} of {chartPeople.length}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+            {/* Side panel (desktop). On phones, hour details open in a bottom sheet instead. */}
+            <aside>
+              {selectedSlot !== null && (
+                <div className="hidden lg:block panel-in" key={selectedSlot}>
+                  <SlotDetail
+                    slot={selectedSlot}
+                    tz={viewTz}
+                    freeIds={freeBySlot.get(selectedSlot) ?? []}
+                    people={chartPeople}
+                    slotsInView={slotsInView}
+                    onClose={closeSlot}
+                  />
                 </div>
               )}
+              <div className={selectedSlot !== null ? "lg:hidden" : ""}>
+                {focused ? (
+                  <RepPanel
+                    rep={focused}
+                    availability={avail.get(focused.id)}
+                    hoursInView={slotsInView.get(focused.id)?.length ?? 0}
+                    onBack={() => setFocusRep("all")}
+                  />
+                ) : (
+                  <BestTimes
+                    bestTimes={bestTimes}
+                    total={chartPeople.length}
+                    byId={byId}
+                    tz={viewTz}
+                    onPick={selectSlot}
+                  />
+                )}
+              </div>
             </aside>
           </div>
+
+          <BottomSheet open={selectedSlot !== null} onClose={closeSlot} label="Who's free">
+            {sheetSlot !== null && (
+              <SlotDetail
+                slot={sheetSlot}
+                tz={viewTz}
+                freeIds={freeBySlot.get(sheetSlot) ?? []}
+                people={chartPeople}
+                slotsInView={slotsInView}
+                onClose={closeSlot}
+              />
+            )}
+          </BottomSheet>
 
           <Roster
             members={members}
@@ -287,6 +292,113 @@ async function fetchTeam(): Promise<TeamResult> {
   ]);
   if (p.error || a.error) return { error: (p.error || a.error)!.message };
   return { members: p.data as Profile[], availability: a.data as Availability[] };
+}
+
+// ---------- Who has set their hours ----------
+function TeamStrip({
+  reps,
+  avail,
+  filledCount,
+  focusId,
+  onPick,
+}: {
+  reps: Profile[];
+  avail: Map<string, Availability>;
+  filledCount: number;
+  focusId: string;
+  onPick: (id: string) => void;
+}) {
+  const pct = reps.length ? Math.round((filledCount / reps.length) * 100) : 0;
+  const sorted = [...reps].sort((a, b) => {
+    const ha = avail.get(a.id)?.slots.length ?? 0;
+    const hb = avail.get(b.id)?.slots.length ?? 0;
+    return (hb > 0 ? 1 : 0) - (ha > 0 ? 1 : 0) || a.full_name.localeCompare(b.full_name);
+  });
+  return (
+    <section className="mt-5">
+      <div className="flex items-baseline gap-3">
+        <p className="text-sm">
+          <span className="font-semibold">
+            {filledCount} of {reps.length}
+          </span>{" "}
+          <span className="text-muted">
+            {filledCount === reps.length ? "reps have set their hours. Everyone's in." : "reps have set their hours"}
+          </span>
+        </p>
+      </div>
+      <div className="progress mt-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <span style={{ width: `${pct}%` }} />
+      </div>
+      <ul className="team-strip mt-3">
+        {sorted.map((m) => {
+          const hours = avail.get(m.id)?.slots.length ?? 0;
+          const active = focusId === m.id;
+          return (
+            <li key={m.id}>
+              <button
+                className={`team-chip ${active ? "is-active" : ""}`}
+                onClick={() => onPick(m.id)}
+                aria-pressed={active}
+                aria-label={`${m.full_name || m.email}: ${hours ? `${hours} hours a week` : "hasn't set hours"}`}
+              >
+                <span className="relative">
+                  <Avatar person={m} size={42} hollow={hours === 0} />
+                  {hours > 0 && <span className="chip-badge">{hours}</span>}
+                </span>
+                <span className="chip-name">{(m.full_name || m.email).split(/\s+/)[0]}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+// ---------- Best times ----------
+function BestTimes({
+  bestTimes,
+  total,
+  byId,
+  tz,
+  onPick,
+}: {
+  bestTimes: [number, string[]][];
+  total: number;
+  byId: Map<string, Profile>;
+  tz: string;
+  onPick: (slot: number) => void;
+}) {
+  return (
+    <div>
+      <h2 className="display text-2xl">Best times</h2>
+      <p className="text-sm text-muted mt-1 mb-4">
+        When the most reps are free ({tzLabel(tz)} time). Tap one, or any hour on the chart, to see who.
+      </p>
+      {bestTimes.length === 0 ? (
+        <p className="text-sm text-muted">Nobody has set their hours yet.</p>
+      ) : (
+        <ol className="space-y-2">
+          {bestTimes.map(([slot, ids], i) => {
+            const people = ids.map((id) => byId.get(id)).filter(Boolean) as Profile[];
+            return (
+              <li key={slot}>
+                <button className={`best-row ${i === 0 ? "is-top" : ""}`} onClick={() => onPick(slot)}>
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{formatSlot(slot)}</span>
+                    <span className="block text-xs text-muted mt-0.5 tabular-nums">
+                      {ids.length} of {total} free
+                    </span>
+                  </span>
+                  <AvatarStack people={people} />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </div>
+  );
 }
 
 function EmptyTeam() {
@@ -337,7 +449,11 @@ function SlotDetail({
         <div className="flex-1">
           <h2 className="display text-2xl">{formatSlot(slot, true)}</h2>
           <p className="text-sm text-muted mt-1">
-            {tzLabel(tz)} time. {free.length} of {people.length} free.
+            {tzLabel(tz)} time.{" "}
+            <span className="font-semibold text-ink">
+              {free.length} of {people.length}
+            </span>{" "}
+            free.
           </p>
         </div>
         <button className="btn btn-quiet !px-2.5 !py-1.5 text-sm" onClick={onClose}>
@@ -355,7 +471,7 @@ function SlotDetail({
       {free.length === 0 ? (
         <p className="text-sm text-muted">Nobody.</p>
       ) : (
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {free.map((p) => (
             <PersonLine key={p.id} p={p} />
           ))}
@@ -365,7 +481,7 @@ function SlotDetail({
       {notFree.length > 0 && (
         <>
           <h3 className="label-cond text-sm text-muted mt-5 mb-2">Not marked free</h3>
-          <ul className="space-y-1.5 opacity-70">
+          <ul className="space-y-2 opacity-70">
             {notFree.map((p) => (
               <PersonLine
                 key={p.id}
@@ -382,7 +498,8 @@ function SlotDetail({
 
 function PersonLine({ p, note }: { p: Profile; note?: string }) {
   return (
-    <li className="flex items-center gap-2 text-sm">
+    <li className="flex items-center gap-2.5 text-sm">
+      <Avatar person={p} size={28} hollow={!!note} />
       <span className="font-medium truncate">{p.full_name || p.email}</span>
       {note && <span className="text-xs text-muted">{note}</span>}
       {p.phone && (
@@ -413,8 +530,9 @@ function RepPanel({
 }) {
   return (
     <div>
-      <div className="flex items-start gap-2">
-        <h2 className="display text-2xl flex-1">{rep.full_name || rep.email}</h2>
+      <div className="flex items-center gap-3">
+        <Avatar person={rep} size={44} hollow={hoursInView === 0} />
+        <h2 className="display text-2xl flex-1 min-w-0 truncate">{rep.full_name || rep.email}</h2>
         <button className="btn btn-quiet !px-2.5 !py-1.5 text-sm" onClick={onBack}>
           Show everyone
         </button>
@@ -500,7 +618,9 @@ function Roster({
           const isMe = m.id === meId;
           return (
             <li key={m.id} className={`px-4 py-4 grid gap-3 md:grid-cols-[1.4fr_1.2fr_1fr_12rem] md:items-center ${m.status === "archived" ? "opacity-60" : ""}`}>
-              <div className="min-w-0">
+              <div className="min-w-0 flex gap-3 items-start">
+                <Avatar person={m} size={38} hollow={m.role === "rep" && hours === 0} className="mt-0.5" />
+                <div className="min-w-0">
                 <p className="font-semibold truncate">
                   {m.full_name || <span className="text-muted">No name</span>}
                   {m.role === "admin" && (
@@ -515,6 +635,7 @@ function Roster({
                   )}
                 </p>
                 {a?.notes && <p className="text-sm text-muted mt-0.5 line-clamp-2">{a.notes}</p>}
+                </div>
               </div>
 
               <div className="text-sm min-w-0">

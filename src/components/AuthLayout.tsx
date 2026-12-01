@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { TEAM_NAME } from "@/lib/config";
 
 /** Split layout for log in / sign up: team name block + form card. */
@@ -30,10 +30,11 @@ function WeekMotif() {
       className="absolute right-[-2.5rem] top-4 md:right-[-1.5rem] md:top-12 grid grid-cols-7 gap-1.5 opacity-40 md:opacity-60 rotate-[-6deg]"
     >
       {Array.from({ length: 56 }, (_, i) => (
-        <span
-          key={i}
-          className={`w-6 h-4 md:w-9 md:h-6 rounded-[4px] ${on.has(i) ? "bg-hi" : "bg-white/10"}`}
-        />
+        <span key={i} className="w-6 h-4 md:w-9 md:h-6 rounded-[4px] bg-white/10 overflow-hidden">
+          {on.has(i) && (
+            <span className="motif-on block h-full bg-hi" style={{ "--i": [...on].indexOf(i) } as CSSProperties} />
+          )}
+        </span>
       ))}
     </div>
   );
