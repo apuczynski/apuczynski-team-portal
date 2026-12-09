@@ -74,7 +74,7 @@ export function useAuth(require?: "user" | "admin") {
   useEffect(() => {
     if (state.loading || !state.configured) return;
     if (require && !state.user) router.replace("/login");
-    else if (require === "admin" && state.profile && state.profile.role !== "admin") router.replace("/portal");
+    else if (require === "admin" && state.profile && state.profile.role !== "admin") router.replace("/home");
   }, [require, router, state.loading, state.configured, state.user, state.profile]);
 
   async function signOut() {

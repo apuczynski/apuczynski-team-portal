@@ -1,63 +1,145 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import {
+  CalendarClock,
+  ClipboardCheck,
+  GraduationCap,
+  House,
+  LogOut,
+  MessageSquare,
+  ScrollText,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { TEAM_NAME } from "@/lib/config";
 import type { Profile } from "@/lib/supabase";
+import { Avatar } from "./Avatar";
+import { BottomSheet } from "./BottomSheet";
+
+export type Section = "home" | "chat" | "assignments" | "classroom" | "scripts" | "portal" | "admin";
+
+type NavItem = { key: Section; href: string; label: string; short?: string; icon: LucideIcon; admin?: boolean };
+
+const NAV: NavItem[] = [
+  { key: "home", href: "/home", label: "Home", icon: House },
+  { key: "chat", href: "/chat", label: "Chat", icon: MessageSquare },
+  { key: "assignments", href: "/assignments", label: "Assignments", short: "Tasks", icon: ClipboardCheck },
+  { key: "classroom", href: "/classroom", label: "Classroom", short: "Learn", icon: GraduationCap },
+  { key: "scripts", href: "/scripts", label: "Scripts", icon: ScrollText },
+  { key: "portal", href: "/portal", label: "Training calls", icon: CalendarClock },
+  { key: "admin", href: "/admin", label: "Team", icon: Users, admin: true },
+];
+const TABS: Section[] = ["home", "chat", "assignments", "classroom", "scripts"];
 
 type Props = {
   profile: Profile | null;
   onSignOut: () => void;
-  current: "portal" | "admin";
+  current: Section;
   wide?: boolean;
+  /** Full-height page that manages its own scrolling (chat). */
+  flush?: boolean;
   children: ReactNode;
 };
 
-/** Header + page container used by the logged-in pages. */
-export function Shell({ profile, onSignOut, current, wide, children }: Props) {
+/** App frame: sidebar on desktop, top bar + bottom tabs on phones. */
+export function Shell({ profile, onSignOut, current, wide, flush, children }: Props) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const isAdmin = profile?.role === "admin";
+  const items = NAV.filter((n) => !n.admin || isAdmin);
   const width = wide ? "max-w-6xl" : "max-w-3xl";
+  const me = profile ?? { id: "me", full_name: "", email: "" };
+
   return (
-    <>
-      <header className="bg-turf text-white">
-        <div className={`${width} mx-auto px-4 h-14 flex items-center gap-3`}>
-          <Link href="/" className="display text-xl tracking-tight truncate min-w-0 shrink">
+    <div className="hub">
+      {/* Desktop sidebar */}
+      <aside className="hub-sidebar">
+        <Link href="/home" className="display text-2xl text-white px-3 pt-5 pb-6 block truncate">
+          {TEAM_NAME}
+        </Link>
+        <nav className="flex flex-col gap-0.5 px-2" aria-label="Main">
+          {items.map((n) => (
+            <Link
+              key={n.key}
+              href={n.href}
+              className={`side-link ${current === n.key ? "is-active" : ""}`}
+              aria-current={current === n.key ? "page" : undefined}
+            >
+              <n.icon size={19} strokeWidth={2.2} aria-hidden />
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="mt-auto p-3 flex items-center gap-2.5 border-t border-white/10">
+          <Avatar person={me} size={34} />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-white truncate">{profile?.full_name || profile?.email}</p>
+            <p className="text-xs text-white/60">{isAdmin ? "Admin" : "Rep"}</p>
+          </div>
+          <button onClick={onSignOut} className="side-icon-btn" aria-label="Log out" title="Log out">
+            <LogOut size={18} aria-hidden />
+          </button>
+        </div>
+      </aside>
+
+      <div className="hub-main">
+        {/* Phone top bar */}
+        <header className="hub-topbar">
+          <Link href="/home" className="display text-xl truncate min-w-0">
             {TEAM_NAME}
           </Link>
-          {isAdmin && (
-            <nav className="flex gap-1 sm:ml-2 text-sm shrink-0">
-              <NavLink href="/admin" active={current === "admin"}>
-                Team
-              </NavLink>
-              <NavLink href="/portal" active={current === "portal"}>
-                My hours
-              </NavLink>
-            </nav>
-          )}
-          <div className="ml-auto flex items-center gap-3 min-w-0">
-            <span className="hidden sm:block text-sm text-white/80 truncate">{profile?.full_name || profile?.email}</span>
-            <button onClick={onSignOut} className="text-sm font-semibold rounded-lg px-3 py-1.5 whitespace-nowrap hover:bg-white/10">
-              Log out
-            </button>
+          <button className="ml-auto rounded-full" onClick={() => setMenuOpen(true)} aria-label="Account menu">
+            <Avatar person={me} size={32} />
+          </button>
+        </header>
+
+        {flush ? (
+          <main className="hub-flush">{children}</main>
+        ) : (
+          <main className={`${width} w-full mx-auto px-4 pt-6 hub-pad flex-1`}>{children}</main>
+        )}
+      </div>
+
+      {/* Phone tab bar */}
+      <nav className="hub-tabbar" aria-label="Main">
+        {TABS.map((key) => {
+          const n = NAV.find((x) => x.key === key)!;
+          const active = current === key;
+          return (
+            <Link
+              key={key}
+              href={n.href}
+              className={`tab-link ${active ? "is-active" : ""}`}
+              aria-current={active ? "page" : undefined}
+            >
+              <n.icon size={22} strokeWidth={active ? 2.4 : 2} aria-hidden />
+              <span>{n.short ?? n.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} label="Account">
+        <div className="flex items-center gap-3 pb-4 mb-2 border-b border-line">
+          <Avatar person={me} size={44} />
+          <div className="min-w-0">
+            <p className="font-semibold truncate">{profile?.full_name}</p>
+            <p className="text-sm text-muted truncate">{profile?.email}</p>
           </div>
         </div>
-      </header>
-      <main className={`${width} w-full mx-auto px-4 pt-6 pb-28 flex-1`}>{children}</main>
-    </>
-  );
-}
-
-function NavLink({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={`rounded-lg px-2.5 py-1.5 font-semibold whitespace-nowrap ${
-        active ? "bg-white/15 text-white" : "text-white/75 hover:text-white hover:bg-white/10"
-      }`}
-    >
-      {children}
-    </Link>
+        {items
+          .filter((n) => !TABS.includes(n.key))
+          .map((n) => (
+            <Link key={n.key} href={n.href} className="menu-row" onClick={() => setMenuOpen(false)}>
+              <n.icon size={20} aria-hidden /> {n.label}
+            </Link>
+          ))}
+        <button className="menu-row w-full text-danger" onClick={onSignOut}>
+          <LogOut size={20} aria-hidden /> Log out
+        </button>
+      </BottomSheet>
+    </div>
   );
 }
 
@@ -77,7 +159,7 @@ export function NotConfigured() {
   return (
     <CenterMessage title="Almost there">
       The site isn&apos;t connected to Supabase yet. Add <code className="text-ink">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-      <code className="text-ink">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> in your Vercel project settings, then
+      <code className="text-ink">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> to <code>.env.production</code>, then
       redeploy.
     </CenterMessage>
   );
@@ -85,10 +167,23 @@ export function NotConfigured() {
 
 export function Loading() {
   return (
-    <main className="flex-1 grid place-items-center">
+    <main className="flex-1 grid place-items-center min-h-dvh">
       <p className="text-muted" role="status">
         Loading…
       </p>
     </main>
+  );
+}
+
+/** Page title row with an optional action on the right. */
+export function PageHeader({ title, sub, action }: { title: string; sub?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end gap-3 mb-6">
+      <div className="mr-auto min-w-0">
+        <h1 className="display text-4xl sm:text-5xl">{title}</h1>
+        {sub && <p className="text-muted mt-2">{sub}</p>}
+      </div>
+      {action}
+    </div>
   );
 }

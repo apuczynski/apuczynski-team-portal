@@ -42,7 +42,7 @@ export default function SignupPage() {
     if (error) return setError(friendlyError(error.message));
     // If Supabase requires email confirmation there's no session yet.
     if (!data.session) return setCheckEmail(true);
-    router.replace("/portal");
+    router.replace("/home");
   }
 
   if (!configured) return <NotConfigured />;
