@@ -9,6 +9,7 @@ import { activeReps, useMembers } from "@/lib/members";
 import type { Assignment, Channel, Lesson, LessonProgress, Message, Module, Submission } from "@/lib/hub";
 import { Linkify, dayLabel, dueInfo, timeLabel } from "@/lib/text";
 import { Avatar } from "@/components/Avatar";
+import { RidgesArt } from "@/components/Brand";
 import { CenterMessage, Loading, NotConfigured, Shell } from "@/components/Shell";
 
 type HomeData = {
@@ -92,7 +93,7 @@ export default function HomePage() {
     );
 
   const firstName = (profile?.full_name || "").trim().split(/\s+/)[0];
-  const today = new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  const today = new Date().toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
 
   // Derived
   const mySubs = new Set((data?.submissions ?? []).filter((s) => s.user_id === user.id).map((s) => s.assignment_id));
@@ -120,9 +121,11 @@ export default function HomePage() {
 
   return (
     <Shell profile={profile} onSignOut={auth.signOut} current="home" wide>
-      <header className="mb-6">
-        <p className="text-muted">{today}</p>
-        <h1 className="display text-5xl sm:text-6xl mt-1">{firstName ? `Hey ${firstName}.` : "Welcome."}</h1>
+      <header className="home-hero ridges grain">
+        <RidgesArt position="center 65%" />
+        <p className="trail trail-snow">{today}</p>
+        <h1 className="display text-[2.4rem] sm:text-6xl mt-3">{firstName ? `Hey ${firstName}.` : "Welcome."}</h1>
+        <p className="signature text-white/85 mt-2 text-lg">We move mountains.</p>
       </header>
 
       {error && <p className="text-danger mb-4">{error}</p>}
@@ -131,7 +134,7 @@ export default function HomePage() {
       {data && (
         <div className="home-grid">
           {/* Due soon */}
-          <section className="card p-5 home-card">
+          <section className="card p-6 home-card">
             <CardHead icon={ClipboardCheck} title={isAdmin ? "Open assignments" : "Due soon"} href="/assignments" />
             {(isAdmin ? data.assignments : open).length === 0 ? (
               <p className="text-muted text-sm">
@@ -163,14 +166,14 @@ export default function HomePage() {
           </section>
 
           {/* Keep learning */}
-          <section className="card p-5 home-card">
+          <section className="card p-6 home-card">
             <CardHead icon={GraduationCap} title="Keep learning" href="/classroom" />
             {orderedLessons.length === 0 ? (
               <p className="text-muted text-sm">{isAdmin ? "No lessons yet. Add a module in Classroom." : "No lessons posted yet."}</p>
             ) : nextLesson ? (
               <Link href="/classroom" className="block group">
                 <p className="text-xs text-muted">{nextModule?.title}</p>
-                <p className="font-semibold text-lg leading-snug group-hover:text-turf">{nextLesson.title}</p>
+                <p className="font-semibold text-lg leading-snug group-hover:text-ridge">{nextLesson.title}</p>
                 <div className="progress !max-w-none mt-3">
                   <span style={{ width: `${lessonPct}%` }} />
                 </div>
@@ -182,7 +185,7 @@ export default function HomePage() {
           </section>
 
           {/* Announcement */}
-          <section className="card p-5 home-card home-wide">
+          <section className="card p-6 home-card home-wide">
             <CardHead icon={Megaphone} title={data.announcementsChannel ? `#${data.announcementsChannel.name}` : "Announcements"} href="/chat" linkText="Open chat" />
             {data.announcement ? (
               <div className="flex gap-3">
@@ -209,12 +212,13 @@ export default function HomePage() {
             <CardHead icon={CalendarClock} title="Training calls" href="/portal" linkText={hours ? "Edit hours" : undefined} />
             {hours > 0 ? (
               <p>
-                <span className="display text-4xl">{hours}</span> <span className="text-muted">hours a week set</span>
+                <span className="display text-4xl">{hours}</span>{" "}
+                <span className="font-mono text-xs tracking-[0.12em] uppercase text-muted">hrs / week set</span>
               </p>
             ) : (
               <>
                 <p className="font-semibold">You haven&apos;t set your hours yet.</p>
-                <Link href="/portal" className="btn btn-primary mt-3 !py-2.5">
+                <Link href="/portal" className="btn btn-primary mt-4">
                   Set my hours
                 </Link>
               </>
@@ -223,7 +227,7 @@ export default function HomePage() {
 
           {/* Admin pulse */}
           {isAdmin && (
-            <section className="card p-5 home-card">
+            <section className="card p-6 home-card">
               <CardHead icon={Users} title="Team pulse" href="/admin" linkText="Team" />
               <dl className="pulse">
                 <div>
@@ -266,8 +270,8 @@ function CardHead({
       <span className="home-icon">
         <Icon size={17} aria-hidden />
       </span>
-      <h2 className="font-semibold flex-1">{title}</h2>
-      <Link href={href} className="text-sm font-semibold text-turf inline-flex items-center hover:underline underline-offset-2">
+      <h2 className="caps flex-1">{title}</h2>
+      <Link href={href} className="font-mono text-[0.68rem] tracking-[0.12em] uppercase text-ridge inline-flex items-center hover:text-ridge-deep">
         {linkText} <ChevronRight size={16} aria-hidden />
       </Link>
     </div>

@@ -564,7 +564,7 @@ function EmptyChannel({ channel, canPost }: { channel: Channel; canPost: boolean
       <div className="channel-hero">
         {channel.admin_only ? <Megaphone size={28} aria-hidden /> : <Hash size={28} aria-hidden />}
       </div>
-      <h2 className="display text-3xl mt-3">Welcome to #{channel.name}</h2>
+      <h2 className="display text-2xl mt-3">Welcome to #{channel.name}</h2>
       <p className="text-muted mt-1">
         {channel.topic || "This is the start of the channel."} {canPost ? "Say something to get it going." : ""}
       </p>
@@ -668,7 +668,7 @@ function NewChannelDialog({
           <input className="field" value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={200} />
         </Field>
         <label className="flex items-center gap-3 text-sm font-medium">
-          <input type="checkbox" className="w-5 h-5 accent-[var(--color-turf)]" checked={adminOnly} onChange={(e) => setAdminOnly(e.target.checked)} />
+          <input type="checkbox" className="w-5 h-5 accent-[var(--color-ridge)]" checked={adminOnly} onChange={(e) => setAdminOnly(e.target.checked)} />
           Only admins can post (like #announcements)
         </label>
         {err && <p className="text-danger text-sm">{err}</p>}

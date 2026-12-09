@@ -39,7 +39,7 @@ export default function LoginPage() {
   if (!configured) return <NotConfigured />;
 
   return (
-    <AuthLayout heading="Log in" sub="Use the email and password you signed up with.">
+    <AuthLayout trail="Crew hub" heading="Log in" sub="Use the email and password you signed up with.">
       <form onSubmit={submit} className="space-y-4">
         <Field label="Email">
           <input
@@ -68,9 +68,9 @@ export default function LoginPage() {
         </button>
       </form>
       <p className="mt-6 text-sm text-muted">
-        New to the team?{" "}
-        <Link href="/signup" className="font-semibold text-turf underline underline-offset-2">
-          Create your login
+        New to the crew?{" "}
+        <Link href="/signup" className="font-semibold text-ridge underline underline-offset-2">
+          Join here
         </Link>
       </p>
     </AuthLayout>

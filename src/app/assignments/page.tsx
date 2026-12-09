@@ -82,6 +82,7 @@ export default function AssignmentsPage() {
   return (
     <Shell profile={profile} onSignOut={auth.signOut} current="assignments">
       <PageHeader
+        trail="Crew tasks"
         title="Assignments"
         sub={
           assignments === null
@@ -105,7 +106,7 @@ export default function AssignmentsPage() {
 
       {assignments !== null && list.length === 0 && (
         <div className="card p-8 text-center">
-          <p className="display text-2xl">No assignments yet</p>
+          <p className="display text-xl">No assignments yet</p>
           <p className="text-muted mt-1">
             {isAdmin ? "Post the first one and your reps will see it here and on Home." : "When your manager posts one, it shows up here."}
           </p>
@@ -114,8 +115,8 @@ export default function AssignmentsPage() {
 
       {!isAdmin && assignments !== null && list.length > 0 && todo.length === 0 && (
         <div className="card p-6 text-center mb-4 all-done">
-          <Check size={28} className="mx-auto text-turf" aria-hidden />
-          <p className="display text-2xl mt-2">All caught up</p>
+          <Check size={28} className="mx-auto text-ridge" aria-hidden />
+          <p className="display text-xl mt-2">All caught up</p>
           <p className="text-muted">Every assignment is checked off.</p>
         </div>
       )}
@@ -235,14 +236,14 @@ function AssignmentCard({
           </button>
         )}
         <div className="min-w-0 flex-1">
-          <h2 className={`font-semibold text-lg leading-snug ${mine ? "line-through decoration-2 decoration-turf/40 text-muted" : ""}`}>
+          <h2 className={`font-semibold text-lg leading-snug ${mine ? "line-through decoration-2 decoration-ridge/40 text-muted" : ""}`}>
             {a.title}
           </h2>
           <div className="flex flex-wrap items-center gap-2 mt-1.5">
             {due && <span className={`badge badge-${due.tone}`}>{due.text}</span>}
             {mine && <span className="badge badge-ok">Done {shortDate(mine.completed_at)}</span>}
             {link && (
-              <a href={link} target="_blank" rel="noopener noreferrer" className="badge badge-muted hover:text-turf">
+              <a href={link} target="_blank" rel="noopener noreferrer" className="badge badge-muted hover:text-ridge">
                 <ExternalLink size={12} aria-hidden /> Open link
               </a>
             )}
@@ -270,7 +271,7 @@ function AssignmentCard({
 
       {!isAdmin && !mine && (
         <div className="mt-4 sm:pl-12">
-          <button className="btn btn-primary !py-2.5" onClick={onComplete}>
+          <button className="btn btn-secondary" onClick={onComplete}>
             <Check size={18} aria-hidden /> Mark done
           </button>
         </div>

@@ -49,7 +49,7 @@ export default function SignupPage() {
 
   if (checkEmail) {
     return (
-      <AuthLayout heading="Check your email" sub={`We sent a confirmation link to ${email}.`}>
+      <AuthLayout trail="Almost in" heading="Check your email" sub={`We sent a confirmation link to ${email}.`}>
         <p className="text-muted">Open it on this device, then come back and log in.</p>
         <Link href="/login" className="btn btn-primary w-full mt-6">
           Go to log in
@@ -59,7 +59,7 @@ export default function SignupPage() {
   }
 
   return (
-    <AuthLayout heading="Create your login" sub="Takes 30 seconds. You'll set your hours next.">
+    <AuthLayout trail="Base camp" heading="Join the crew" sub="Takes 30 seconds. Then you're in.">
       <form onSubmit={submit} className="space-y-4">
         <Field label="Full name">
           <input
@@ -106,12 +106,12 @@ export default function SignupPage() {
         </Field>
         <FormError message={error} />
         <button className="btn btn-primary w-full" disabled={busy}>
-          {busy ? "Creating login…" : "Create login"}
+          {busy ? "Joining…" : "Join the crew"}
         </button>
       </form>
       <p className="mt-6 text-sm text-muted">
         Already have one?{" "}
-        <Link href="/login" className="font-semibold text-turf underline underline-offset-2">
+        <Link href="/login" className="font-semibold text-ridge underline underline-offset-2">
           Log in
         </Link>
       </p>

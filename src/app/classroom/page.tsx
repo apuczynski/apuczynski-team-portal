@@ -8,8 +8,12 @@ import { activeReps, useMembers } from "@/lib/members";
 import type { Lesson, LessonProgress, Module } from "@/lib/hub";
 import { Linkify, embedUrl, safeUrl } from "@/lib/text";
 import { Dialog } from "@/components/Dialog";
+import { RidgesArt } from "@/components/Brand";
 import { Field } from "@/components/AuthLayout";
 import { CenterMessage, Loading, NotConfigured, PageHeader, Shell } from "@/components/Shell";
+
+// Different crops of the ridges art so each module cover feels like its own peak.
+const COVER_CROPS = ["20% 62%", "55% 58%", "85% 66%", "38% 70%"];
 
 type Data = { modules: Module[]; lessons: Lesson[]; progress: LessonProgress[] } | { error: string };
 
@@ -142,6 +146,7 @@ export default function ClassroomPage() {
       {!mod ? (
         <>
           <PageHeader
+            trail="Base camp training"
             title="Classroom"
             sub={modules === null ? "Loading…" : "Watch the lessons, then mark them complete."}
             action={
@@ -154,7 +159,7 @@ export default function ClassroomPage() {
           />
           {modules !== null && modules.length === 0 && (
             <div className="card p-8 text-center">
-              <p className="display text-2xl">No modules yet</p>
+              <p className="display text-xl">No modules yet</p>
               <p className="text-muted mt-1">
                 {isAdmin ? "Make a module (like \"Door basics\"), then add video lessons to it." : "Training content will show up here."}
               </p>
@@ -168,19 +173,20 @@ export default function ClassroomPage() {
               return (
                 <li key={m.id}>
                   <button className="module-card" onClick={() => openModuleView(m)}>
-                    <div className={`module-cover cover-${idx % 4}`}>
-                      <span className="display text-5xl opacity-90">{String(idx + 1).padStart(2, "0")}</span>
+                    <div className="module-cover ridges grain">
+                      <RidgesArt position={COVER_CROPS[idx % COVER_CROPS.length]} />
+                      <span className="trail trail-snow">El. {String(idx + 1).padStart(2, "0")}</span>
                       {pct === 100 && ls.length > 0 && (
                         <span className="module-done">
-                          <Check size={14} strokeWidth={3} aria-hidden /> Complete
+                          <Check size={12} strokeWidth={3} aria-hidden /> Summit
                         </span>
                       )}
                     </div>
-                    <div className="p-4 flex-1 flex flex-col">
-                      <h2 className="font-semibold text-lg leading-snug">{m.title}</h2>
+                    <div className="p-5 flex-1 flex flex-col">
+                      <h2 className="display text-lg leading-tight">{m.title}</h2>
                       {m.description && <p className="text-sm text-muted mt-1 line-clamp-2">{m.description}</p>}
                       <div className="mt-auto pt-4">
-                        <div className="flex justify-between text-xs text-muted mb-1.5">
+                        <div className="flex justify-between font-mono text-[0.68rem] tracking-[0.1em] uppercase text-muted mb-2">
                           <span>
                             {ls.length} {ls.length === 1 ? "lesson" : "lessons"}
                           </span>
@@ -218,7 +224,7 @@ export default function ClassroomPage() {
           <div className="classroom">
             <aside className={`lesson-list card ${lesson ? "hidden lg:block" : ""}`}>
               <div className="p-4 border-b border-line">
-                <h1 className="display text-2xl">{mod.title}</h1>
+                <h1 className="display text-xl">{mod.title}</h1>
                 {mod.description && <p className="text-sm text-muted mt-1">{mod.description}</p>}
                 <div className="progress !max-w-none mt-3">
                   <span style={{ width: `${modLessons.length ? (modLessons.filter((l) => myDone.has(l.id)).length / modLessons.length) * 100 : 0}%` }} />
@@ -262,8 +268,9 @@ export default function ClassroomPage() {
 
             <section className={`min-w-0 ${lesson ? "" : "hidden lg:block"}`}>
               {celebrate === mod.id && (
-                <div className="celebrate card p-5 mb-4">
-                  <p className="display text-2xl">Module complete.</p>
+                <div className="celebrate card p-6 mb-4">
+                  <p className="trail mb-2">Summit</p>
+                  <p className="display text-xl">Module complete.</p>
                   <p className="text-muted">You finished every lesson in {mod.title}.</p>
                 </div>
               )}
@@ -364,7 +371,7 @@ function LessonView({
       )}
       <div className="p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <h2 className="display text-3xl flex-1">{lesson.title}</h2>
+          <h2 className="display text-2xl flex-1">{lesson.title}</h2>
           {isAdmin && (
             <div className="flex shrink-0">
               <button className="icon-btn" onClick={onEdit} aria-label="Edit lesson">

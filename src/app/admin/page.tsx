@@ -141,7 +141,8 @@ export default function AdminPage() {
     <Shell profile={profile} onSignOut={auth.signOut} current="admin" wide>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <div className="mr-auto">
-          <h1 className="display text-4xl sm:text-5xl">Team availability</h1>
+          <p className="trail mb-3">The crew</p>
+          <h1 className="display display-page">Team availability</h1>
         </div>
         <label className="block">
           <span className="block text-sm font-semibold mb-1.5">Show times in</span>
@@ -178,7 +179,7 @@ export default function AdminPage() {
         <>
           <div ref={chartRef} className="grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-6 mt-6 scroll-mt-4">
             {/* Chart */}
-            <section className="bg-card border border-line rounded-2xl p-2 sm:p-4">
+            <section className="card p-2 sm:p-4">
               <div className="flex flex-wrap items-center gap-2 px-1 pb-3">
                 <label className="text-sm font-semibold" htmlFor="focus">
                   Showing
@@ -371,7 +372,7 @@ function BestTimes({
 }) {
   return (
     <div>
-      <h2 className="display text-2xl">Best times</h2>
+      <h2 className="display text-xl">Best times</h2>
       <p className="text-sm text-muted mt-1 mb-4">
         When the most reps are free ({tzLabel(tz)} time). Tap one, or any hour on the chart, to see who.
       </p>
@@ -404,7 +405,7 @@ function BestTimes({
 function EmptyTeam() {
   return (
     <div className="px-4 py-12 text-center">
-      <p className="display text-2xl">No reps yet</p>
+      <p className="display text-xl">No reps yet</p>
       <p className="text-muted mt-2 max-w-sm mx-auto">
         Send your guys the link to this site. Once they create a login and set their hours, they show up here.
       </p>
@@ -447,7 +448,7 @@ function SlotDetail({
     <div>
       <div className="flex items-start gap-2">
         <div className="flex-1">
-          <h2 className="display text-2xl">{formatSlot(slot, true)}</h2>
+          <h2 className="display text-xl">{formatSlot(slot, true)}</h2>
           <p className="text-sm text-muted mt-1">
             {tzLabel(tz)} time.{" "}
             <span className="font-semibold text-ink">
@@ -504,10 +505,10 @@ function PersonLine({ p, note }: { p: Profile; note?: string }) {
       {note && <span className="text-xs text-muted">{note}</span>}
       {p.phone && (
         <span className="ml-auto flex gap-1 shrink-0">
-          <a className="rounded-md px-2 py-0.5 text-turf font-semibold hover:bg-turf-soft" href={`sms:${telHref(p.phone)}`}>
+          <a className="rounded-md px-2 py-0.5 text-ridge font-semibold hover:bg-ridge-soft" href={`sms:${telHref(p.phone)}`}>
             Text
           </a>
-          <a className="rounded-md px-2 py-0.5 text-turf font-semibold hover:bg-turf-soft" href={`tel:${telHref(p.phone)}`}>
+          <a className="rounded-md px-2 py-0.5 text-ridge font-semibold hover:bg-ridge-soft" href={`tel:${telHref(p.phone)}`}>
             Call
           </a>
         </span>
@@ -532,7 +533,7 @@ function RepPanel({
     <div>
       <div className="flex items-center gap-3">
         <Avatar person={rep} size={44} hollow={hoursInView === 0} />
-        <h2 className="display text-2xl flex-1 min-w-0 truncate">{rep.full_name || rep.email}</h2>
+        <h2 className="display text-xl flex-1 min-w-0 truncate">{rep.full_name || rep.email}</h2>
         <button className="btn btn-quiet !px-2.5 !py-1.5 text-sm" onClick={onBack}>
           Show everyone
         </button>
@@ -545,22 +546,22 @@ function RepPanel({
         {rep.phone ? (
           <p className="flex items-center gap-1">
             <span className="font-medium mr-auto">{rep.phone}</span>
-            <a className="rounded-md px-2 py-0.5 text-turf font-semibold hover:bg-turf-soft" href={`sms:${telHref(rep.phone)}`}>
+            <a className="rounded-md px-2 py-0.5 text-ridge font-semibold hover:bg-ridge-soft" href={`sms:${telHref(rep.phone)}`}>
               Text
             </a>
-            <a className="rounded-md px-2 py-0.5 text-turf font-semibold hover:bg-turf-soft" href={`tel:${telHref(rep.phone)}`}>
+            <a className="rounded-md px-2 py-0.5 text-ridge font-semibold hover:bg-ridge-soft" href={`tel:${telHref(rep.phone)}`}>
               Call
             </a>
           </p>
         ) : (
           <p className="text-muted">No phone on file</p>
         )}
-        <a className="block text-muted mt-1 hover:text-turf" href={`mailto:${rep.email}`}>
+        <a className="block text-muted mt-1 hover:text-ridge" href={`mailto:${rep.email}`}>
           {rep.email}
         </a>
       </div>
       {availability?.notes && (
-        <blockquote className="mt-4 border-l-4 border-hi pl-3 text-sm leading-relaxed">{availability.notes}</blockquote>
+        <blockquote className="mt-4 border-l-4 border-ridge pl-3 text-sm leading-relaxed">{availability.notes}</blockquote>
       )}
     </div>
   );
@@ -593,7 +594,7 @@ function Roster({
   return (
     <section className="mt-12">
       <div className="flex flex-wrap items-end gap-3 mb-4">
-        <h2 className="display text-3xl mr-auto">Roster</h2>
+        <h2 className="display text-2xl mr-auto">Roster</h2>
         <input
           className="field !w-56 !py-2"
           type="search"
@@ -610,7 +611,7 @@ function Roster({
         )}
       </div>
 
-      <ul className="bg-card border border-line rounded-2xl divide-y divide-line">
+      <ul className="card divide-y divide-line overflow-hidden">
         {rows.length === 0 && <li className="px-4 py-6 text-muted text-sm">No one matches that search.</li>}
         {rows.map((m) => {
           const a = avail.get(m.id);
@@ -624,12 +625,12 @@ function Roster({
                 <p className="font-semibold truncate">
                   {m.full_name || <span className="text-muted">No name</span>}
                   {m.role === "admin" && (
-                    <span className="ml-2 align-middle text-xs font-semibold text-turf bg-turf-soft rounded px-1.5 py-0.5">
+                    <span className="ml-2 align-middle text-xs font-semibold text-ridge bg-ridge-soft rounded px-1.5 py-0.5">
                       Admin
                     </span>
                   )}
                   {m.status === "archived" && (
-                    <span className="ml-2 align-middle text-xs font-semibold text-muted bg-paper rounded px-1.5 py-0.5">
+                    <span className="ml-2 align-middle text-xs font-semibold text-muted bg-surface rounded px-1.5 py-0.5">
                       Archived
                     </span>
                   )}
@@ -640,13 +641,13 @@ function Roster({
 
               <div className="text-sm min-w-0">
                 {m.phone ? (
-                  <a className="block font-medium hover:text-turf" href={`tel:${telHref(m.phone)}`}>
+                  <a className="block font-medium hover:text-ridge" href={`tel:${telHref(m.phone)}`}>
                     {m.phone}
                   </a>
                 ) : (
                   <span className="block text-muted">No phone</span>
                 )}
-                <a className="block text-muted truncate hover:text-turf" href={`mailto:${m.email}`}>
+                <a className="block text-muted truncate hover:text-ridge" href={`mailto:${m.email}`}>
                   {m.email}
                 </a>
               </div>
@@ -656,7 +657,7 @@ function Roster({
                   <span className="text-muted">Admins aren&apos;t on the chart</span>
                 ) : hours > 0 ? (
                   <>
-                    <button className="font-semibold text-turf hover:underline underline-offset-2" onClick={() => onShow(m.id)} disabled={m.role !== "rep" || m.status !== "active"}>
+                    <button className="font-semibold text-ridge hover:underline underline-offset-2" onClick={() => onShow(m.id)} disabled={m.role !== "rep" || m.status !== "active"}>
                       {hours} {hours === 1 ? "hr" : "hrs"} a week
                     </button>
                     <span className="block text-muted">
@@ -665,7 +666,7 @@ function Roster({
                   </>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 text-muted">
-                    <span className="w-2 h-2 rounded-full bg-hi-4" aria-hidden />
+                    <span className="w-2 h-2 rounded-full bg-blaze" aria-hidden />
                     Hasn&apos;t set hours
                   </span>
                 )}

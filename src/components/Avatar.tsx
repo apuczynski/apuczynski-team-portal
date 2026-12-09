@@ -1,14 +1,14 @@
 import type { Profile } from "@/lib/supabase";
 
-// Background / text pairs from the site palette.
+// Background / text pairs from the MENDIA palette (no blaze: it's saved for actions).
 const SWATCHES: [string, string][] = [
-  ["#1e5b3e", "#ffffff"],
-  ["#ffc53d", "#15241c"],
-  ["#2f7d57", "#ffffff"],
-  ["#ffe08a", "#15241c"],
-  ["#15432d", "#ffffff"],
-  ["#f0961c", "#15241c"],
-  ["#cfe0d4", "#15432d"],
+  ["#1e2928", "#ffffff"], // pine
+  ["#4b6573", "#ffffff"], // ridge
+  ["#2f4550", "#ffffff"], // ridge deep
+  ["#9fb0b8", "#121618"], // haze
+  ["#3e5763", "#ffffff"], // treeline slate
+  ["#76817f", "#ffffff"], // stone
+  ["#c9cbc6", "#121618"], // fog line
 ];
 
 function hash(s: string) {

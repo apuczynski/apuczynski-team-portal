@@ -13,10 +13,10 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { TEAM_NAME } from "@/lib/config";
 import type { Profile } from "@/lib/supabase";
 import { Avatar } from "./Avatar";
 import { BottomSheet } from "./BottomSheet";
+import { BrandLockup, ridgesSrc } from "./Brand";
 
 export type Section = "home" | "chat" | "assignments" | "classroom" | "scripts" | "portal" | "admin";
 
@@ -55,10 +55,11 @@ export function Shell({ profile, onSignOut, current, wide, flush, children }: Pr
     <div className="hub">
       {/* Desktop sidebar */}
       <aside className="hub-sidebar">
-        <Link href="/home" className="display text-2xl text-white px-3 pt-5 pb-6 block truncate">
-          {TEAM_NAME}
+        <div className="side-ridges" style={{ backgroundImage: `url(${ridgesSrc})` }} aria-hidden />
+        <Link href="/home" className="px-5 pt-6 pb-8 block">
+          <BrandLockup />
         </Link>
-        <nav className="flex flex-col gap-0.5 px-2" aria-label="Main">
+        <nav className="flex flex-col gap-1 px-3" aria-label="Main">
           {items.map((n) => (
             <Link
               key={n.key}
@@ -71,11 +72,11 @@ export function Shell({ profile, onSignOut, current, wide, flush, children }: Pr
             </Link>
           ))}
         </nav>
-        <div className="mt-auto p-3 flex items-center gap-2.5 border-t border-white/10">
-          <Avatar person={me} size={34} />
+        <div className="mt-auto p-4 flex items-center gap-2.5 relative">
+          <Avatar person={me} size={36} />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-white truncate">{profile?.full_name || profile?.email}</p>
-            <p className="text-xs text-white/60">{isAdmin ? "Admin" : "Rep"}</p>
+            <p className="font-mono text-[0.62rem] tracking-[0.14em] uppercase text-white/60">{isAdmin ? "Admin" : "Crew"}</p>
           </div>
           <button onClick={onSignOut} className="side-icon-btn" aria-label="Log out" title="Log out">
             <LogOut size={18} aria-hidden />
@@ -86,8 +87,8 @@ export function Shell({ profile, onSignOut, current, wide, flush, children }: Pr
       <div className="hub-main">
         {/* Phone top bar */}
         <header className="hub-topbar">
-          <Link href="/home" className="display text-xl truncate min-w-0">
-            {TEAM_NAME}
+          <Link href="/home" className="min-w-0">
+            <BrandLockup />
           </Link>
           <button className="ml-auto rounded-full" onClick={() => setMenuOpen(true)} aria-label="Account menu">
             <Avatar person={me} size={32} />
@@ -113,7 +114,7 @@ export function Shell({ profile, onSignOut, current, wide, flush, children }: Pr
               className={`tab-link ${active ? "is-active" : ""}`}
               aria-current={active ? "page" : undefined}
             >
-              <n.icon size={22} strokeWidth={active ? 2.4 : 2} aria-hidden />
+              <n.icon size={22} strokeWidth={2.2} aria-hidden />
               <span>{n.short ?? n.label}</span>
             </Link>
           );
@@ -148,7 +149,7 @@ export function CenterMessage({ title, children }: { title: string; children?: R
   return (
     <main className="flex-1 grid place-items-center px-6 py-16">
       <div className="max-w-md text-center">
-        <h1 className="display text-3xl mb-3">{title}</h1>
+        <h1 className="display text-2xl mb-3">{title}</h1>
         {children && <div className="text-muted leading-relaxed">{children}</div>}
       </div>
     </main>
@@ -176,12 +177,24 @@ export function Loading() {
 }
 
 /** Page title row with an optional action on the right. */
-export function PageHeader({ title, sub, action }: { title: string; sub?: ReactNode; action?: ReactNode }) {
+export function PageHeader({
+  title,
+  trail,
+  sub,
+  action,
+}: {
+  title: string;
+  /** Mono eyebrow with the blaze tab, above the headline. */
+  trail?: ReactNode;
+  sub?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
-    <div className="flex flex-wrap items-end gap-3 mb-6">
+    <div className="flex flex-wrap items-end gap-x-3 gap-y-4 mb-7">
       <div className="mr-auto min-w-0">
-        <h1 className="display text-4xl sm:text-5xl">{title}</h1>
-        {sub && <p className="text-muted mt-2">{sub}</p>}
+        {trail && <p className="trail mb-3">{trail}</p>}
+        <h1 className="display display-page">{title}</h1>
+        {sub && <p className="text-muted mt-3">{sub}</p>}
       </div>
       {action}
     </div>

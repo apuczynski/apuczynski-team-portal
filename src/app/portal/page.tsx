@@ -122,11 +122,11 @@ export default function PortalPage() {
 
   return (
     <Shell profile={profile} onSignOut={auth.signOut} current="portal">
-      {firstName && <p className="label-cond text-turf text-lg mb-1">Hey {firstName}.</p>}
-      <h1 className="display text-4xl sm:text-5xl max-w-xl">When can you take training calls?</h1>
+      <p className="trail mb-3">{firstName ? `${firstName}'s week` : "Your week"}</p>
+      <h1 className="display display-page">Training calls</h1>
       <p className="text-muted mt-3 max-w-lg leading-relaxed">
-        Highlight every hour you could jump on a call in a normal week. Tap an hour, or drag to fill a bunch at
-        once. To scroll, swipe on the times along the left.
+        When can you jump on a call? Highlight every hour you&apos;re free in a normal week. Tap an hour, or drag to
+        fill a bunch at once. To scroll, swipe on the times along the left.
       </p>
 
       {loadError && <p className="text-danger mt-6">Couldn&apos;t load your hours: {loadError}</p>}
@@ -162,12 +162,12 @@ export default function PortalPage() {
                 <span key={hoursPerWeek} className="hours-num">
                   {hoursPerWeek}
                 </span>
-                <span className="text-sm font-semibold">{hoursPerWeek === 1 ? "hr" : "hrs"} / week</span>
+                <span>{hoursPerWeek === 1 ? "hr" : "hrs"} / week</span>
               </p>
             </div>
           </div>
 
-          <div className="bg-card border border-line rounded-2xl p-2 sm:p-4 shadow-[0_1px_0_rgb(21_36_28/0.04)]">
+          <div className="card p-2 sm:p-4">
             <AvailabilityGrid selected={draft.slots} onPaint={paint} />
           </div>
 
@@ -192,7 +192,7 @@ export default function PortalPage() {
                 {saveError ? (
                   <span className="text-danger font-medium">{saveError}</span>
                 ) : justSaved ? (
-                  <span className="font-semibold text-turf">
+                  <span className="font-semibold text-ridge-deep">
                     You&apos;re on the board. Your manager can see your hours.
                   </span>
                 ) : dirty ? (
@@ -259,7 +259,7 @@ function InfoForm({ profile }: { profile: Profile }) {
 
   return (
     <section className="mt-10 pt-8 border-t border-line">
-      <h2 className="display text-2xl mb-4">Your info</h2>
+      <h2 className="display text-xl mb-4">Your info</h2>
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Full name">
           <input

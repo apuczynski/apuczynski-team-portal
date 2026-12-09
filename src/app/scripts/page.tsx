@@ -64,6 +64,7 @@ export default function ScriptsPage() {
   return (
     <Shell profile={profile} onSignOut={auth.signOut} current="scripts">
       <PageHeader
+        trail="At the door"
         title="Scripts"
         sub={scripts === null ? "Loading…" : "Tap copy, then go knock."}
         action={
@@ -100,7 +101,7 @@ export default function ScriptsPage() {
 
       {scripts !== null && scripts.length === 0 && (
         <div className="card p-8 text-center">
-          <p className="display text-2xl">No scripts yet</p>
+          <p className="display text-xl">No scripts yet</p>
           <p className="text-muted mt-1">
             {isAdmin
               ? "Add your door approach, rebuttals, and closes. Group them with categories."

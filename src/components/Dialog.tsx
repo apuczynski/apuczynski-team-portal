@@ -28,7 +28,7 @@ export function Dialog({
       <div className="dialog-backdrop" onClick={onClose} />
       <div className="dialog-panel" role="dialog" aria-modal="true" aria-label={title}>
         <div className="flex items-center gap-2 mb-4">
-          <h2 className="display text-2xl flex-1">{title}</h2>
+          <h2 className="display text-xl flex-1">{title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close">
             <X size={20} aria-hidden />
           </button>
