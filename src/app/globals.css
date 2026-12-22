@@ -397,7 +397,7 @@ a.badge:hover { color: var(--color-ink); }
   letter-spacing: 0.12em;
 }
 .brand-lockup svg {
-  height: 22px;
+  height: 24px;
   width: auto;
   flex: none;
 }
