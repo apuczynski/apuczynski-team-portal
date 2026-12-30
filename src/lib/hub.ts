@@ -62,6 +62,7 @@ export type LessonProgress = { lesson_id: string; user_id: string; completed_at:
 export type Script = {
   id: string;
   category: string;
+  section: string | null;
   title: string;
   body: string;
   position: number;

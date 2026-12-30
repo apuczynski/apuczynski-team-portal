@@ -241,3 +241,7 @@ begin
     alter publication supabase_realtime add table public.messages;
   end if;
 end $$;
+
+-- Scripts can be grouped into sections inside a category (e.g. Smoke, Objections).
+-- A category with no sections shows as a step-by-step flow.
+alter table public.scripts add column if not exists section text check (section is null or char_length(section) <= 60);
