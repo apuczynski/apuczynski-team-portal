@@ -1513,6 +1513,64 @@ button.week-hour:hover {
   height: 1px;
   background: var(--color-line);
 }
+/* A section (like R-T-A-C) is one dropdown; its cards open inside it. */
+.script-group {
+  list-style: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-raised);
+  border: 1px solid var(--color-line);
+  scroll-margin-top: 11rem;
+}
+.script-group.is-open {
+  border-color: var(--color-line-strong);
+}
+.script-group-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: left;
+  padding: 1.05rem 1.15rem;
+  border-radius: var(--radius-lg);
+}
+.script-group-head:focus-visible {
+  outline: 2px solid var(--color-ink);
+}
+.script-group-title {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.script-group-count {
+  display: block;
+  margin-top: 0.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.script-group.is-open > .script-group-head .script-chev {
+  transform: rotate(180deg);
+}
+.script-group-body {
+  padding: 0 0.75rem 0.9rem;
+}
+.script-card.is-nested {
+  background: var(--color-surface);
+  border-color: transparent;
+}
+.script-card.is-nested.is-open {
+  background: var(--color-raised);
+  border-color: var(--color-line);
+}
+.script-card.is-nested .script-num {
+  background: var(--color-raised);
+}
+.script-card.is-nested.is-open .script-body {
+  background: var(--color-surface);
+}
 .script-card {
   list-style: none;
   scroll-margin-top: 11rem;
@@ -1665,23 +1723,6 @@ button.week-hour:hover {
   color: var(--color-ink);
   padding-top: 0.35rem;
   border-top: 1px solid var(--color-line);
-}
-.card-link {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.5rem;
-  height: 1.5rem;
-  padding: 0 0.3rem;
-  border-radius: 999px;
-  background: var(--color-ink);
-  color: var(--color-surface);
-  font-family: var(--font-mono);
-  font-style: normal;
-  font-size: 0.78rem;
-  vertical-align: 0.05em;
-}
-.card-link:hover {
-  background: var(--color-ridge-deep);
 }
 
 /* =============================================================

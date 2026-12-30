@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronDown, Copy, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/useAuth";
@@ -110,17 +110,13 @@ export default function ScriptsPage() {
     ? (scripts ?? []).filter((s) => `${s.title} ${s.body} ${s.category} ${s.section ?? ""}`.toLowerCase().includes(q))
     : [];
 
-  const cardProps = (s: Script, list: Script[]) => ({
+  const cardProps = (s: Script) => ({
     s,
     isAdmin,
     open: openIds.has(s.id),
     onToggle: () => toggle(s.id),
     onEdit: () => setEditing(s),
     onDelete: () => remove(s),
-    onCardLink: (num: string) => {
-      const target = list.find((x) => splitTitle(x.title).num === num);
-      if (target) openAndScroll(target.id);
-    },
   });
 
   return (
@@ -183,7 +179,7 @@ export default function ScriptsPage() {
           </p>
           <ul className="space-y-3">
             {results.map((s) => (
-              <ScriptCard key={s.id} {...cardProps(s, (scripts ?? []).filter((x) => x.category === s.category))} context={s.category} />
+              <ScriptCard key={s.id} {...cardProps(s)} context={s.category} />
             ))}
           </ul>
         </section>
@@ -198,7 +194,7 @@ export default function ScriptsPage() {
               return (
                 <ScriptCard
                   key={s.id}
-                  {...cardProps(s, inTab)}
+                  {...cardProps(s)}
                   flow
                   onNext={next ? () => (toggle(s.id, false), openAndScroll(next.id)) : undefined}
                   nextLabel={next ? splitTitle(next.title).name : undefined}
@@ -209,20 +205,27 @@ export default function ScriptsPage() {
         </section>
       )}
 
-      {!q &&
-        !isFlow &&
-        sections.map((sec) => (
-          <section key={sec} className="mt-6 first:mt-4">
-            <h2 className="script-section">{sec}</h2>
-            <ul className="space-y-3">
-              {inTab
-                .filter((s) => (s.section ?? "More") === sec)
-                .map((s) => (
-                  <ScriptCard key={s.id} {...cardProps(s, inTab)} />
-                ))}
-            </ul>
-          </section>
-        ))}
+      {!q && !isFlow && (
+        <ul className="space-y-3 mt-5">
+          {sections.map((sec) => {
+            const items = inTab.filter((s) => (s.section ?? "More") === sec);
+            const key = `sec:${active}:${sec}`;
+            return (
+              <SectionDrop key={key} title={sec} count={items.length} open={openIds.has(key)} onToggle={() => toggle(key)}>
+                {items.length === 1 ? (
+                  <ScriptCard {...cardProps(items[0])} bare />
+                ) : (
+                  <ul className="space-y-2">
+                    {items.map((s) => (
+                      <ScriptCard key={s.id} {...cardProps(s)} nested />
+                    ))}
+                  </ul>
+                )}
+              </SectionDrop>
+            );
+          })}
+        </ul>
+      )}
 
       {isAdmin && (
         <ScriptForm
@@ -242,6 +245,33 @@ export default function ScriptsPage() {
   );
 }
 
+function SectionDrop({
+  title,
+  count,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string;
+  count: number;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <li className={`script-group ${open ? "is-open" : ""}`}>
+      <button className="script-group-head" onClick={onToggle} aria-expanded={open}>
+        <span className="flex-1 min-w-0">
+          <span className="script-group-title">{title}</span>
+          {count > 1 && <span className="script-group-count">{count} parts</span>}
+        </span>
+        <ChevronDown size={22} className="script-chev" aria-hidden />
+      </button>
+      {open && <div className="script-group-body">{children}</div>}
+    </li>
+  );
+}
+
 function ScriptCard({
   s,
   isAdmin,
@@ -249,8 +279,9 @@ function ScriptCard({
   onToggle,
   onEdit,
   onDelete,
-  onCardLink,
   flow,
+  nested,
+  bare,
   onNext,
   nextLabel,
   context,
@@ -261,15 +292,40 @@ function ScriptCard({
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
-  onCardLink: (num: string) => void;
   flow?: boolean;
+  nested?: boolean;
+  /** Only card in its section: show the script right away, no second dropdown. */
+  bare?: boolean;
   onNext?: () => void;
   nextLabel?: string;
   context?: string;
 }) {
   const [copied, setCopied] = useState(false);
-  const ref = useRef<HTMLLIElement>(null);
   const { num, name } = splitTitle(s.title);
+
+  const actions = (
+    <div className="flex flex-wrap items-center gap-2 mt-3">
+      <button className={`btn !py-2 text-sm ${copied ? "btn-copied" : "btn-quiet border border-line"}`} onClick={copy}>
+        {copied ? <Check size={16} strokeWidth={3} aria-hidden /> : <Copy size={16} aria-hidden />}
+        {copied ? "Copied" : "Copy"}
+      </button>
+      {onNext && (
+        <button className="btn btn-secondary !py-2 text-sm" onClick={onNext} aria-label={`Next step: ${nextLabel}`}>
+          Next step <ArrowRight size={16} aria-hidden />
+        </button>
+      )}
+      {isAdmin && (
+        <span className="ml-auto flex">
+          <button className="icon-btn" onClick={onEdit} aria-label={`Edit ${s.title}`}>
+            <Pencil size={17} aria-hidden />
+          </button>
+          <button className="icon-btn" onClick={onDelete} aria-label={`Delete ${s.title}`}>
+            <Trash2 size={17} aria-hidden />
+          </button>
+        </span>
+      )}
+    </div>
+  );
 
   async function copy() {
     try {
@@ -286,8 +342,20 @@ function ScriptCard({
     }
   }
 
+  if (bare) {
+    return (
+      <div id={`script-${s.id}`} className="px-1">
+        {s.body && <ScriptBody text={s.body} />}
+        {actions}
+      </div>
+    );
+  }
+
   return (
-    <li id={`script-${s.id}`} ref={ref} className={`script-card ${flow ? "is-flow" : ""} ${open ? "is-open" : ""}`}>
+    <li
+      id={`script-${s.id}`}
+      className={`script-card ${flow ? "is-flow" : ""} ${nested ? "is-nested" : ""} ${open ? "is-open" : ""}`}
+    >
       {flow && (
         <span className="script-step" aria-hidden>
           {num ?? "•"}
@@ -303,63 +371,16 @@ function ScriptCard({
             </span>
             <ChevronDown size={20} className="script-chev" aria-hidden />
           </button>
-          {isAdmin && open && (
-            <>
-              <button className="icon-btn" onClick={onEdit} aria-label={`Edit ${s.title}`}>
-                <Pencil size={17} aria-hidden />
-              </button>
-              <button className="icon-btn" onClick={onDelete} aria-label={`Delete ${s.title}`}>
-                <Trash2 size={17} aria-hidden />
-              </button>
-            </>
-          )}
         </div>
         {open && (
           <div className="script-open">
-            {s.body && <ScriptBody text={s.body} onCardLink={onCardLink} />}
-            <div className="flex flex-wrap items-center gap-2 mt-3">
-              <button className={`btn !py-2 text-sm ${copied ? "btn-copied" : "btn-quiet border border-line"}`} onClick={copy}>
-                {copied ? <Check size={16} strokeWidth={3} aria-hidden /> : <Copy size={16} aria-hidden />}
-                {copied ? "Copied" : "Copy"}
-              </button>
-              {onNext && (
-                <button className="btn btn-secondary !py-2 text-sm" onClick={onNext} aria-label={`Next step: ${nextLabel}`}>
-                  Next step <ArrowRight size={16} aria-hidden />
-                </button>
-              )}
-            </div>
+            {s.body && <ScriptBody text={s.body} />}
+            {actions}
           </div>
         )}
       </div>
     </li>
   );
-}
-
-/** Turns "(card 7)" / "(cards 5 and 6)" into taps that open that card. */
-function withCardLinks(text: string, onCardLink: (num: string) => void): ReactNode[] {
-  const out: ReactNode[] = [];
-  const re = /\b(cards?)\s+(\d+)(?:\s+and\s+(\d+))?/gi;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  let k = 0;
-  while ((m = re.exec(text))) {
-    out.push(text.slice(last, m.index));
-    const [, word, a, b] = m;
-    const link = (n: string) => (
-      <button key={`l${k++}`} type="button" className="card-link" onClick={() => onCardLink(n)}>
-        {n}
-      </button>
-    );
-    out.push(
-      <Fragment key={`f${k++}`}>
-        {word} {link(a)}
-        {b && <> and {link(b)}</>}
-      </Fragment>,
-    );
-    last = m.index + m[0].length;
-  }
-  out.push(text.slice(last));
-  return out;
 }
 
 /**
@@ -369,12 +390,12 @@ function withCardLinks(text: string, onCardLink: (num: string) => void): ReactNo
  *  SHORT ALL-CAPS LINE               → sub-heading
  *  anything else                     → said out loud
  */
-function ScriptBody({ text, onCardLink }: { text: string; onCardLink: (num: string) => void }) {
+function ScriptBody({ text }: { text: string }) {
   const paras = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   return (
     <div className="script-body">
       {paras.map((p, i) => {
-        const links = (t: string) => withCardLinks(t, onCardLink);
+        const links = (t: string) => t;
         if (/^\([^]*\)$/.test(p) && !/^\([^)]*\)\s+\S/.test(p)) {
           return (
             <p key={i} className="script-note">
