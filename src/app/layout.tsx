@@ -28,7 +28,7 @@ const mono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: TEAM_NAME,
+  title: `${TEAM_NAME} Team Portal`,
   description: `${TEAM_NAME} — crew hub. We move mountains.`,
 };
 
