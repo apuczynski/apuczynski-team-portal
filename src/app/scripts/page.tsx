@@ -215,11 +215,14 @@ export default function ScriptsPage() {
                 {items.length === 1 ? (
                   <ScriptCard {...cardProps(items[0])} bare />
                 ) : (
-                  <ul className="space-y-2">
-                    {items.map((s) => (
-                      <ScriptCard key={s.id} {...cardProps(s)} nested />
-                    ))}
-                  </ul>
+                  <>
+                    {items.length >= 4 && <JumpRow items={items} section={sec} />}
+                    <div className="script-parts">
+                      {items.map((s) => (
+                        <ScriptCard key={s.id} {...cardProps(s)} part />
+                      ))}
+                    </div>
+                  </>
                 )}
               </SectionDrop>
             );
@@ -242,6 +245,35 @@ export default function ScriptsPage() {
         />
       )}
     </Shell>
+  );
+}
+
+/** Short label for a jump button: "T: Twist arsenal" → "T"; the section's own overview card → "Overview". */
+function jumpLabel(title: string, section: string) {
+  const { name } = splitTitle(title);
+  if (name.trim().toLowerCase() === section.trim().toLowerCase()) return "Overview";
+  const pre = name.split(":")[0].trim();
+  return name.includes(":") && pre.length <= 12 ? pre : name;
+}
+
+function JumpRow({ items, section }: { items: Script[]; section: string }) {
+  const seen = new Set<string>();
+  const jumps = items
+    .map((s) => ({ id: s.id, label: jumpLabel(s.title, section) }))
+    .filter((j) => (seen.has(j.label) ? false : (seen.add(j.label), true)));
+  return (
+    <div className="jump-row" aria-label={`Jump to a part of ${section}`}>
+      {jumps.map((j) => (
+        <button
+          key={j.id}
+          type="button"
+          className="jump-btn"
+          onClick={() => document.getElementById(`script-${j.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        >
+          {j.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -282,6 +314,7 @@ function ScriptCard({
   flow,
   nested,
   bare,
+  part,
   onNext,
   nextLabel,
   context,
@@ -296,6 +329,8 @@ function ScriptCard({
   nested?: boolean;
   /** Only card in its section: show the script right away, no second dropdown. */
   bare?: boolean;
+  /** One of several parts shown all at once inside an open section. */
+  part?: boolean;
   onNext?: () => void;
   nextLabel?: string;
   context?: string;
@@ -340,6 +375,19 @@ function ScriptCard({
     } catch {
       window.prompt("Copy this script:", s.body);
     }
+  }
+
+  if (part) {
+    return (
+      <section id={`script-${s.id}`} className="script-part">
+        <h3 className="script-part-title">
+          {num && <span className="script-num">{num}</span>}
+          <span>{name}</span>
+        </h3>
+        {s.body && <ScriptBody text={s.body} />}
+        {actions}
+      </section>
+    );
   }
 
   if (bare) {
